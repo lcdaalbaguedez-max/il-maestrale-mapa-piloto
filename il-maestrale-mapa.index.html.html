@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dónde encontrar Il Maestrale — Gelato Italiano en Chile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --coral:    #D85A30;
+    --coral-lt: #FAECE7;
+    --coral-dk: #993C1D;
+    --blue:     #185FA5;
+    --blue-lt:  #E6F1FB;
+    --cream:    #FAF7F2;
+    --ink:      #1C1A17;
+    --ink-mid:  #5A5650;
+    --ink-lt:   #9E9890;
+    --border:   #E8E2D8;
+    --white:    #FFFFFF;
+    --shadow:   0 8px 32px rgba(28,26,23,0.10);
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 72px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--coral);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+  }
+
+  .brand-text p {
+    font-size: 12px;
+    color: var(--ink-mid);
+    font-weight: 300;
+    margin-top: 1px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* ── LEGEND + COUNTER ── */
+  .meta-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--ink-mid);
+    font-weight: 400;
+  }
+
+  .leg-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2.5px solid var(--white);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+
+  .counter {
+    background: var(--coral-lt);
+    color: var(--coral-dk);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* ── SEARCH ── */
+  .search-wrap {
+    padding: 14px 32px;
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 220px;
+    max-width: 380px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--coral); }
+  .search-input::placeholder { color: var(--ink-lt); }
+
+  .filter-btn {
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--coral);
+    color: white;
+    border-color: var(--coral);
+  }
+
+  .result-count {
+    font-size: 12px;
+    color: var(--ink-lt);
+    margin-left: auto;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-list { flex: 1; }
+
+  .list-item {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+  .list-item:hover { background: var(--cream); }
+  .list-item.own-item { border-left: 3px solid var(--coral); }
+  .list-item.client-item { border-left: 3px solid var(--blue); }
+  .list-item.hidden { display: none; }
+
+  .item-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 5px;
+  }
+  .badge-own  { background: var(--coral-lt); color: var(--coral-dk); }
+  .badge-client { background: var(--blue-lt); color: var(--blue); }
+
+  .item-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+
+  .item-addr {
+    font-size: 11px;
+    color: var(--ink-mid);
+    line-height: 1.4;
+  }
+
+  .item-ciudad {
+    font-size: 10px;
+    color: var(--ink-lt);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  /* ── MAP ── */
+  #map-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+  }
+
+  /* ── POPUP CARD ── */
+  .popup-card {
+    position: absolute;
+    z-index: 9999;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    width: 226px;
+    pointer-events: none;
+    transition: opacity 0.12s;
+    box-shadow: var(--shadow);
+  }
+  .popup-card.hidden { opacity: 0; }
+
+  .pc-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+
+  .pc-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 5px;
+  }
+
+  .pc-row {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-bottom: 3px;
+  }
+
+  .pc-icon {
+    font-size: 11px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .pc-addr {
+    font-size: 11px;
+    color: var(--ink-mid);
+    line-height: 1.45;
+  }
+
+  .pc-hours {
+    font-size: 10px;
+    color: var(--ink-lt);
+    line-height: 1.4;
+  }
+
+  .pc-rating {
+    font-size: 11px;
+    color: var(--coral);
+    font-weight: 500;
+    margin-top: 6px;
+  }
+
+  .pc-hint {
+    font-size: 10px;
+    color: var(--ink-lt);
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  footer p {
+    font-size: 11px;
+    color: var(--ink-lt);
+  }
+
+  footer a {
+    color: var(--coral);
+    text-decoration: none;
+    font-size: 11px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .main { flex-direction: column; }
+    .sidebar { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+    header { padding: 12px 16px; }
+    .search-wrap { padding: 10px 16px; }
+    .result-count { display: none; }
+    footer { padding: 10px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">iM</div>
+    <div class="brand-text">
+      <h1>Il Maestrale</h1>
+      <p>Dónde encontrar nuestro gelato</p>
+    </div>
+  </div>
+  <div class="meta-bar">
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:#D85A30;"></div> Local propio</div>
+      <div class="leg"><div class="leg-dot" style="background:#185FA5;"></div> Distribuidor</div>
+    </div>
+    <div class="counter" id="counter">60 puntos de venta</div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <input class="search-input" type="text" id="search" placeholder="Buscar por local o ciudad..." oninput="filterLocations()" />
+  <button class="filter-btn" id="btn-all"    onclick="setFilter('all')">Todos</button>
+  <button class="filter-btn" id="btn-own"    onclick="setFilter('own')">Locales propios</button>
+  <button class="filter-btn" id="btn-client" onclick="setFilter('client')">Distribuidores</button>
+  <span class="result-count" id="result-count"></span>
+</div>
+
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-list" id="sidebar-list"></div>
+  </aside>
+
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div class="popup-card hidden" id="popup">
+      <div class="pc-badge" id="pc-badge"></div>
+      <div class="pc-name" id="pc-name"></div>
+      <div class="pc-row"><span class="pc-icon">📍</span><span class="pc-addr" id="pc-addr"></span></div>
+      <div class="pc-row" id="pc-hours-row" style="display:none"><span class="pc-icon">🕐</span><span class="pc-hours" id="pc-hours"></span></div>
+      <div class="pc-rating" id="pc-rating"></div>
+      <div class="pc-hint">Clic para abrir en Google Maps</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>© Il Maestrale — Gelato Italiano en Chile · <a href="https://www.ilmaestrale.cl" target="_blank">ilmaestrale.cl</a></p>
+  <p>📞 +56 2 2737 2172 · <a href="mailto:gelatilmaestrale@gmail.com">gelatilmaestrale@gmail.com</a></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const OWN = [
+  { id:'o1', type:'own', name:"Il Maestrale — Patio Bellavista", address:"Constitución 50, Local 33/34", ciudad:"Providencia, Santiago", lat:-33.4337, lng:-70.6347, hours:"Lun–Vie 11:00–22:00 · Sáb 11:00–00:00 · Dom 11:00–21:00", rating:"★★★★☆  4.3 · 473 reseñas" },
+  { id:'o2', type:'own', name:"Il Maestrale — Fábrica", address:"Santa Filomena 139, Local 141", ciudad:"Recoleta, Santiago", lat:-33.4303, lng:-70.6396, hours:"Lun–Jue 8:30–16:00 · Vie 8:30–15:00 · Sáb–Dom Cerrado", rating:"★★★★★  4.8 · 46 reseñas" },
+  { id:'o3', type:'own', name:"Il Maestrale — Costanera Center", address:"Av. Andrés Bello 2447, Local 4224, Piso 4", ciudad:"Providencia, Santiago", lat:-33.4178, lng:-70.6078, hours:"Lun–Dom 10:00–22:00", rating:"★★★☆☆  2.9 · 15 reseñas" }
+];
+
+const CLIENTS = [
+  { id:'c1',  type:'client', name:"La Costeria",                    address:"Av. Algarrobo 2299",                        ciudad:"Algarrobo",        lat:-33.3637, lng:-71.6657 },
+  { id:'c2',  type:'client', name:"Pizzeria Algarrobo",              address:"Carlos Alessandri 1435",                    ciudad:"Algarrobo",        lat:-33.3620, lng:-71.6640 },
+  { id:'c3',  type:'client', name:"Divino Maipo",                    address:"Av. Santelices 865",                        ciudad:"Isla de Maipo",    lat:-33.7347, lng:-70.9006 },
+  { id:'c4',  type:'client', name:"Zinfandel (Viña Terramater)",     address:"Av. Balmaceda 4900",                        ciudad:"Isla de Maipo",    lat:-33.7380, lng:-70.8950 },
+  { id:'c5',  type:'client', name:"Hotel Wyndham — Chat Noir",       address:"Comandante Malbec 12851",                   ciudad:"La Dehesa",        lat:-33.3780, lng:-70.5200 },
+  { id:'c6',  type:'client', name:"Aji Seco La Florida",             address:"Vicuña Mackenna 11460",                     ciudad:"La Florida",       lat:-33.5850, lng:-70.5830 },
+  { id:'c7',  type:'client', name:"Giocatore",                       address:"Aguas Claras 1607, Local 13",               ciudad:"La Reina",         lat:-33.4540, lng:-70.5610 },
+  { id:'c8',  type:'client', name:"Cevicheria Olivo Limón",          address:"Av. Cristóbal Colón 4659",                  ciudad:"Las Condes",       lat:-33.4110, lng:-70.5700 },
+  { id:'c9',  type:'client', name:"Da Dino",                         address:"Apoquindo 4228",                            ciudad:"Las Condes",       lat:-33.4180, lng:-70.5940 },
+  { id:'c10', type:'client', name:"Hotel Ritz",                      address:"Av. Apoquindo 3350",                        ciudad:"Las Condes",       lat:-33.4160, lng:-70.6040 },
+  { id:'c11', type:'client', name:"La Gelateria",                    address:"Hendaya 392",                               ciudad:"Las Condes",       lat:-33.4050, lng:-70.5650 },
+  { id:'c12', type:'client', name:"La Minguita",                     address:"La Capitanía 70, Local 276690",             ciudad:"Las Condes",       lat:-33.3960, lng:-70.5720 },
+  { id:'c13', type:'client', name:"Noga",                            address:"Bocaccio 52",                               ciudad:"Las Condes",       lat:-33.4090, lng:-70.5780 },
+  { id:'c14', type:'client', name:"Pan di Pastene",                  address:"Av. Las Condes 9280, Local 2",              ciudad:"Las Condes",       lat:-33.3990, lng:-70.5580 },
+  { id:'c15', type:'client', name:"Centro Dédalos",                  address:"Presidente Errázuriz 4178",                 ciudad:"Las Condes",       lat:-33.4100, lng:-70.5760 },
+  { id:'c16', type:'client', name:"Cakao Lo Barnechea",              address:"Santa Blanca 1969",                         ciudad:"Lo Barnechea",     lat:-33.3650, lng:-70.5260 },
+  { id:'c17', type:'client', name:"La Divina Comida",                address:"Los Patos 13735",                           ciudad:"Lo Barnechea",     lat:-33.3450, lng:-70.5000 },
+  { id:'c18', type:'client', name:"Green Pizza",                     address:"Av. La Dehesa 3265",                        ciudad:"Lo Barnechea",     lat:-33.3730, lng:-70.5180 },
+  { id:'c19', type:'client', name:"Zia (Bistró & Café)",             address:"Av. Raúl Labbé",                            ciudad:"Lo Barnechea",     lat:-33.3620, lng:-70.5310 },
+  { id:'c20', type:'client', name:"Emporio Fundo Peralillo",         address:"Fundo Peralillo S/N",                       ciudad:"Melipilla",        lat:-33.6880, lng:-71.2140 },
+  { id:'c21', type:'client', name:"Condi Pastelería",                address:"Capitán Orellana 2331",                     ciudad:"Ñuñoa",            lat:-33.4530, lng:-70.6100 },
+  { id:'c22', type:'client', name:"Aji Seco Cajamarca Ñuñoa",        address:"Manuel de Salas 71",                        ciudad:"Ñuñoa",            lat:-33.4610, lng:-70.5980 },
+  { id:'c23', type:'client', name:"Aji Seco Alambique Ñuñoa",        address:"Jorge Washington 70",                       ciudad:"Ñuñoa",            lat:-33.4620, lng:-70.6070 },
+  { id:'c24', type:'client', name:"Banquetera ByM",                  address:"Condell 1747",                              ciudad:"Ñuñoa",            lat:-33.4550, lng:-70.6130 },
+  { id:'c25', type:'client', name:"La Creperia",                     address:"Av. Costanera 331",                         ciudad:"Pichidangui",      lat:-31.7870, lng:-71.5270 },
+  { id:'c26', type:'client', name:"La Waffleria",                    address:"Camino Público Cahuil 3215",                ciudad:"Pichilemu",        lat:-34.4200, lng:-71.9890 },
+  { id:'c27', type:'client', name:"Aji Seco del Inca",               address:"Manuel Montt 1616",                         ciudad:"Providencia",      lat:-33.4380, lng:-70.6190 },
+  { id:'c28', type:'client', name:"Cakao Providencia",               address:"Huelen 166",                                ciudad:"Providencia",      lat:-33.4290, lng:-70.6350 },
+  { id:'c29', type:'client', name:"Calabria General del Canto",      address:"General del Canto 45",                      ciudad:"Providencia",      lat:-33.4260, lng:-70.6280 },
+  { id:'c30', type:'client', name:"Calabria Las Urbinas",            address:"Las Urbinas 120",                           ciudad:"Providencia",      lat:-33.4310, lng:-70.6310 },
+  { id:'c31', type:'client', name:"Carrer Nou",                      address:"Miguel Claro 1802",                         ciudad:"Providencia",      lat:-33.4370, lng:-70.6230 },
+  { id:'c32', type:'client', name:"Chilenssis",                      address:"Av. Providencia 1656",                      ciudad:"Providencia",      lat:-33.4300, lng:-70.6230 },
+  { id:'c33', type:'client', name:"Divertimento Chileno",            address:"Av. El Cerro S/N, Parque Metropolitano",    ciudad:"Providencia",      lat:-33.4230, lng:-70.6300 },
+  { id:'c34', type:'client', name:"Kapri",                           address:"Antonio Bellet 126",                        ciudad:"Providencia",      lat:-33.4270, lng:-70.6180 },
+  { id:'c35', type:'client', name:"Los Quesos de Chile",             address:"Nueva de Lyon 116, Local 3",                ciudad:"Providencia",      lat:-33.4260, lng:-70.6130 },
+  { id:'c36', type:'client', name:"Maniero",                         address:"Av. Nueva Lyon 155",                        ciudad:"Providencia",      lat:-33.4250, lng:-70.6130 },
+  { id:'c37', type:'client', name:"Naif Café",                       address:"Pócuro 2580",                               ciudad:"Providencia",      lat:-33.4410, lng:-70.6100 },
+  { id:'c38', type:'client', name:"Que Tentación",                   address:"Bellavista 884, Local 7",                   ciudad:"Providencia",      lat:-33.4340, lng:-70.6350 },
+  { id:'c39', type:'client', name:"Restaurante Mistura",             address:"Santa Isabel 496",                          ciudad:"Providencia",      lat:-33.4450, lng:-70.6170 },
+  { id:'c40', type:'client', name:"Rustik",                          address:"Av. Italia 1439",                           ciudad:"Providencia",      lat:-33.4490, lng:-70.6100 },
+  { id:'c41', type:'client', name:"Turkish",                         address:"Av. Italia 1634",                           ciudad:"Providencia",      lat:-33.4500, lng:-70.6080 },
+  { id:'c42', type:'client', name:"Caffe Alezz",                     address:"Santos Dumont 561",                         ciudad:"Recoleta",         lat:-33.4240, lng:-70.6500 },
+  { id:'c43', type:'client', name:"Club de Jazz",                    address:"Bombero Núñez 336",                         ciudad:"Recoleta",         lat:-33.4310, lng:-70.6430 },
+  { id:'c44', type:'client', name:"Festi Burger San Bernardo",       address:"Pje Santos Gracia Mateos 237",              ciudad:"San Bernardo",     lat:-33.5920, lng:-70.7000 },
+  { id:'c45', type:'client', name:"Gelateria Sabores San Bernardo",  address:"Bulnes 588",                                ciudad:"San Bernardo",     lat:-33.5950, lng:-70.7010 },
+  { id:'c46', type:'client', name:"Pizzeria Corona",                 address:"Uno Sur 151",                               ciudad:"San José de Maipo",lat:-33.6420, lng:-70.3580 },
+  { id:'c47', type:'client', name:"Coffee Break",                    address:"Carlos Edwards 1124",                       ciudad:"San Miguel",       lat:-33.4990, lng:-70.6560 },
+  { id:'c48', type:'client', name:"Kafera",                          address:"Lord Cochrane 174",                         ciudad:"Santiago Centro",  lat:-33.4540, lng:-70.6640 },
+  { id:'c49', type:'client', name:"La Bodeguita de San Pablo",       address:"San Pablo 2070, Local 3",                   ciudad:"Santiago Centro",  lat:-33.4440, lng:-70.6870 },
+  { id:'c50', type:'client', name:"Sole e Mare",                     address:"Ignacio Carrera Pinto 17",                  ciudad:"Santo Domingo",    lat:-33.6560, lng:-71.6170 },
+  { id:'c51', type:'client', name:"Emporio Esmeralda",               address:"Esmeralda 454",                             ciudad:"Talagante",        lat:-33.6690, lng:-70.9290 },
+  { id:'c52', type:'client', name:"Café Portomagiore",               address:"Cochrane 117",                              ciudad:"Valparaíso",       lat:-33.0450, lng:-71.6260 },
+  { id:'c53', type:'client', name:"Happy Waffles Viña del Mar",      address:"Av. Libertad 1348",                         ciudad:"Viña del Mar",     lat:-33.0240, lng:-71.5510 },
+  { id:'c54', type:'client', name:"Cakao Vitacura",                  address:"Av. Francisco de Aguirre 4753",             ciudad:"Vitacura",         lat:-33.3910, lng:-70.5870 },
+  { id:'c55', type:'client', name:"Cielo Milano",                    address:"Alonso de Córdova 3834",                    ciudad:"Vitacura",         lat:-33.4030, lng:-70.5780 },
+  { id:'c56', type:'client', name:"Dolce D'Gio (La Vega Italiana)",  address:"Av. Vitacura 6721, Local 1",                ciudad:"Vitacura",         lat:-33.3900, lng:-70.5650 },
+  { id:'c57', type:'client', name:"Kukinuts",                        address:"Vitacura 8980",                             ciudad:"Vitacura",         lat:-33.3840, lng:-70.5410 },
+  { id:'c58', type:'client', name:"La Dicha",                        address:"Alonso de Córdova 4355",                    ciudad:"Vitacura",         lat:-33.4010, lng:-70.5730 },
+  { id:'c59', type:'client', name:"Lolita Jones",                    address:"Alonso de Córdova 4355, Local 302",         ciudad:"Vitacura",         lat:-33.4012, lng:-70.5735 },
+  { id:'c60', type:'client', name:"Signore",                         address:"Av. Vitacura 2615",                         ciudad:"Vitacura",         lat:-33.4080, lng:-70.6050 },
+  { id:'c61', type:'client', name:"Kiosko Cachagua (ene–feb)",       address:"Camino Público S/N",                        ciudad:"Zapallar",         lat:-32.5530, lng:-71.4680 }
+];
+
+const ALL = [...OWN, ...CLIENTS];
+let activeFilter = 'all';
+let markers = {};
+
+/* ── MAP SETUP ── */
+const map = L.map('map', { zoomControl: true, attributionControl: true })
+  .setView([-33.50, -70.72], 9);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
+}).addTo(map);
+
+/* ── ICONS ── */
+function mkIcon(color, size) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;background:${color};border:2.5px solid #fff;border-radius:50%;box-shadow:0 2px 7px rgba(0,0,0,0.28);cursor:pointer;transition:transform 0.12s;"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2]
+  });
+}
+const iconOwn    = mkIcon('#D85A30', 26);
+const iconClient = mkIcon('#185FA5', 18);
+
+/* ── POPUP ── */
+const popup  = document.getElementById('popup');
+const mapWrap = document.getElementById('map-wrap');
+
+function showPopup(d, markerEl) {
+  document.getElementById('pc-badge').textContent  = d.type === 'own' ? 'Local propio' : 'Distribuidor';
+  document.getElementById('pc-badge').className    = 'pc-badge ' + (d.type === 'own' ? 'badge-own' : 'badge-client');
+  document.getElementById('pc-name').textContent   = d.name;
+  document.getElementById('pc-addr').textContent   = d.address + ' — ' + d.ciudad;
+  document.getElementById('pc-rating').textContent = d.rating || '';
+  const hRow = document.getElementById('pc-hours-row');
+  if (d.hours) { document.getElementById('pc-hours').textContent = d.hours; hRow.style.display = 'flex'; }
+  else { hRow.style.display = 'none'; }
+
+  const mapRect = document.getElementById('map-wrap').getBoundingClientRect();
+  const pt = map.latLngToContainerPoint([d.lat, d.lng]);
+  let left = pt.x + 18, top = pt.y - 60;
+  if (left + 236 > mapRect.width)  left = pt.x - 244;
+  if (left < 4) left = 4;
+  if (top < 4)  top  = 4;
+  if (top + 200 > mapRect.height) top = mapRect.height - 205;
+  popup.style.left = left + 'px';
+  popup.style.top  = top  + 'px';
+  popup.classList.remove('hidden');
+}
+
+/* ── BUILD MARKERS + SIDEBAR ── */
+function buildAll() {
+  const list = document.getElementById('sidebar-list');
+  list.innerHTML = '';
+
+  ALL.forEach(d => {
+    const m = L.marker([d.lat, d.lng], {
+      icon: d.type === 'own' ? iconOwn : iconClient
+    }).addTo(map);
+
+    m.on('mouseover', () => showPopup(d));
+    m.on('mouseout',  () => popup.classList.add('hidden'));
+    m.on('click', () => {
+      const q = encodeURIComponent(d.name + ' ' + d.address + ' ' + d.ciudad + ' Chile');
+      window.open('https://www.google.com/maps/search/?api=1&query=' + q, '_blank');
+    });
+    markers[d.id] = m;
+
+    // sidebar item
+    const el = document.createElement('div');
+    el.className = `list-item ${d.type === 'own' ? 'own-item' : 'client-item'}`;
+    el.dataset.id   = d.id;
+    el.dataset.type = d.type;
+    el.dataset.name = (d.name + ' ' + d.ciudad).toLowerCase();
+    el.innerHTML = `
+      <span class="item-badge ${d.type === 'own' ? 'badge-own' : 'badge-client'}">${d.type === 'own' ? 'Local propio' : 'Distribuidor'}</span>
+      <div class="item-name">${d.name}</div>
+      <div class="item-addr">${d.address}</div>
+      <div class="item-ciudad">${d.ciudad}</div>`;
+    el.addEventListener('click', () => {
+      map.setView([d.lat, d.lng], 15, { animate: true });
+      showPopup(d);
+    });
+    list.appendChild(el);
+  });
+}
+
+/* ── FILTER ── */
+function setFilter(f) {
+  activeFilter = f;
+  ['all','own','client'].forEach(k => {
+    document.getElementById('btn-'+k).classList.toggle('active', k === f);
+  });
+  filterLocations();
+}
+
+function filterLocations() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  let visible = 0;
+  document.querySelectorAll('.list-item').forEach(el => {
+    const typeOk = activeFilter === 'all' || el.dataset.type === activeFilter;
+    const textOk = !q || el.dataset.name.includes(q);
+    const show   = typeOk && textOk;
+    el.classList.toggle('hidden', !show);
+    const m = markers[el.dataset.id];
+    if (m) show ? m.addTo(map) : map.removeLayer(m);
+    if (show) visible++;
+  });
+  document.getElementById('counter').textContent      = visible + ' punto' + (visible !== 1 ? 's' : '') + ' de venta';
+  document.getElementById('result-count').textContent = visible + ' resultado' + (visible !== 1 ? 's' : '');
+}
+
+document.getElementById('btn-all').classList.add('active');
+buildAll();
+</script>
+</body>
+</html>
